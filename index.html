@@ -2,65 +2,107 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Free File Converter</title>
-<meta name="claude:search" content="A free file converter that works in the browser. Upload many images or PDFs at once and convert between PNG, JPEG, WebP and PDF, including images to PDF and PDF to PNG. Each result has a download button that turns into a Downloaded tick once saved. Files never leave your device.">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ConvertPro – Free Image & PDF Toolkit (Convert, Merge, Split)</title>
+<meta name="description" content="Free online toolkit: convert images to PDF, PDF to PNG/JPEG, PNG to JPEG or WebP, merge and split PDFs. Bulk upload, original quality, 100% private in your browser.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta property="og:title" content="ConvertPro – Free Image & PDF Toolkit">
+<meta property="og:description" content="Convert, merge and split images and PDFs in bulk. Private, free, original quality.">
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#667085;--line:#e3e6eb;--accent:#2563eb;--accent-text:#fff;--ok:#16794a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1d2026;--text:#eceff3;--muted:#9aa3b0;--line:#2d3139;--accent:#5b8dff;--accent-text:#0b1020;--ok:#4cc38a;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#14161a;--card:#1d2026;--text:#eceff3;--muted:#9aa3b0;--line:#2d3139;--accent:#5b8dff;--accent-text:#0b1020;--ok:#4cc38a;color-scheme:dark}
+:root{--bg:#f4f6fb;--card:rgba(255,255,255,.85);--solid:#fff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;--a1:#4f46e5;--a2:#06b6d4;--at:#fff;--ok:#059669;--bad:#dc2626;--sh:0 10px 40px rgba(79,70,229,.10)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1020;--card:rgba(24,30,50,.8);--solid:#161c30;--text:#e8ecf8;--muted:#94a3c0;--line:#27304d;--a1:#7c83ff;--a2:#22d3ee;--at:#0b1020;--ok:#34d399;--bad:#f87171;--sh:0 10px 40px rgba(0,0,0,.4);color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1020;--card:rgba(24,30,50,.8);--solid:#161c30;--text:#e8ecf8;--muted:#94a3c0;--line:#27304d;--a1:#7c83ff;--a2:#22d3ee;--at:#0b1020;--ok:#34d399;--bad:#f87171;--sh:0 10px 40px rgba(0,0,0,.4);color-scheme:dark}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
-h1{font-size:1.5rem;margin:8px 0 4px}
-p.sub{color:var(--muted);margin:0 0 16px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-#drop{border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--muted)}
-#drop.over{border-color:var(--accent);color:var(--text)}
-button,select{font:inherit;border-radius:10px}
-select{width:100%;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
-label{display:block;font-weight:600;margin-bottom:6px}
-.btn{background:var(--accent);color:var(--accent-text);border:0;padding:10px 16px;font-weight:600;cursor:pointer}
+body{margin:0;color:var(--text);font:16px/1.5 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);background-image:radial-gradient(900px 400px at 10% -10%,rgba(79,70,229,.18),transparent),radial-gradient(700px 400px at 100% 0,rgba(6,182,212,.16),transparent);background-repeat:no-repeat}
+.wrap{max-width:860px;margin:0 auto;padding:16px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:8px 0}
+.logo{font-weight:800;font-size:1.2rem;letter-spacing:-.02em}.logo b{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.ic{background:var(--card);border:1px solid var(--line);color:var(--text);width:40px;height:40px;border-radius:12px;cursor:pointer;font-size:1.1rem}
+.hero{text-align:center;padding:28px 0 18px}
+.hero h1{font-size:clamp(1.9rem,5vw,3rem);line-height:1.1;margin:0 0 12px;letter-spacing:-.03em}
+.hero h1 span{background:linear-gradient(90deg,var(--a1),var(--a2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--muted);max-width:560px;margin:0 auto 14px}
+.badges{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.badges i{font-style:normal;font-size:.8rem;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:4px 12px;color:var(--muted)}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:18px 0}
+.tab{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;text-align:left;cursor:pointer;color:var(--text);font:inherit;box-shadow:var(--sh)}
+.tab b{display:block}.tab small{color:var(--muted)}
+.tab.on{border-color:var(--a1);outline:2px solid var(--a1);outline-offset:-2px}
+.card{background:var(--card);backdrop-filter:blur(12px);border:1px solid var(--line);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+#drop{border:2px dashed var(--line);border-radius:14px;padding:36px 12px;text-align:center;cursor:pointer;color:var(--muted);transition:.2s}
+#drop:hover,#drop.over{border-color:var(--a1);color:var(--text);background:rgba(79,70,229,.06)}
+#drop big{display:block;font-size:2rem}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.f{display:none}.f.show{display:block}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:6px}
+select,input[type=range],input[type=text]{width:100%}
+select,input[type=text]{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--solid);color:var(--text);font:inherit}
+input[type=range]{accent-color:var(--a1)}
+button{font:inherit}
+.btn{background:linear-gradient(90deg,var(--a1),var(--a2));color:var(--at);border:0;border-radius:12px;padding:10px 18px;font-weight:700;cursor:pointer}
 .btn:disabled{opacity:.5;cursor:default}
-.btn.full{width:100%;margin-top:12px;padding:13px}
+.btn.full{width:100%;padding:14px;margin-top:14px;font-size:1.05rem}
+.ghost{background:none;border:1px solid var(--line);color:var(--muted);border-radius:10px;padding:5px 10px;cursor:pointer}
 .row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
 .row:first-child{border-top:0}
-.row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .meta{color:var(--muted);font-size:.85rem}
-.done{color:var(--ok);font-weight:600;white-space:nowrap}
-.link{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 8px}
-.stack{flex:1;min-width:0}
-.note{color:var(--muted);font-size:.9rem;margin-top:8px}
-.err{color:#c0392b}
+.stack{flex:1;min-width:0}.name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.meta{color:var(--muted);font-size:.82rem}
+.thumb{width:44px;height:44px;border-radius:8px;object-fit:cover;background:var(--line)}
+.done{color:var(--ok);font-weight:700;white-space:nowrap}
+.hd{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.hd h2{font-size:1rem;margin:0}
+.bar{height:8px;border-radius:9px;background:var(--line);overflow:hidden;margin-top:12px;display:none}
+.bar div{height:100%;width:0;background:linear-gradient(90deg,var(--a1),var(--a2));transition:width .2s}
+.err{color:var(--bad);font-size:.88rem;margin-top:6px}
+details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
+details p{color:var(--muted);margin:8px 0 0}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:20px 0 40px}
 </style>
 </head>
 <body>
-<main>
-<h1>Free File Converter</h1>
-<p class="sub">Convert images and PDFs between PNG, JPEG, WebP and PDF. Everything happens on your device.</p>
+<div class="wrap">
+<div class="top"><div class="logo">⚡ Convert<b>Pro</b></div><button class="ic" id="theme" aria-label="Toggle dark mode">◐</button></div>
+
+<section class="hero">
+  <h1>Convert, merge &amp; split <span>images and PDFs</span></h1>
+</section>
+
+<nav class="tabs" id="tabs"></nav>
 
 <div class="card">
-  <div id="drop" tabindex="0">Tap or drop images / PDFs here<br><small>You can select many files at once</small></div>
-  <input id="pick" type="file" multiple accept="image/*,application/pdf,.pdf" hidden>
+  <div id="drop" tabindex="0" role="button"><big>⬆️</big><b>Tap to choose files, or drag &amp; drop</b><br><small id="hint"></small></div>
+  <input id="pick" type="file" multiple hidden>
+  <div id="qhead" class="hd" hidden style="margin-top:14px"><h2 id="qtitle"></h2><button class="ghost" id="clear">Clear all</button></div>
   <div id="queue"></div>
 </div>
 
 <div class="card">
-  <label for="fmt">Convert to</label>
-  <select id="fmt">
-    <option value="png">PNG image</option>
-    <option value="jpeg">JPEG image</option>
-    <option value="webp">WebP image</option>
-    <option value="pdf">PDF (one PDF per image)</option>
-    <option value="pdfmerge">PDF (all images in one PDF)</option>
-  </select>
-  <div class="note">PDF files you add are turned into one image per page.</div>
-  <button id="go" class="btn full" disabled>Convert</button>
-  <div id="status" class="note"></div>
+  <div class="grid">
+    <div class="f" data-m="convert pdf2img"><label for="fmt">Output format</label><select id="fmt"><option value="png">PNG (lossless)</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select></div>
+    <div class="f" data-m="convert pdf2img"><label for="q">Quality: <span id="qv">100</span>% (JPEG/WebP)</label><input id="q" type="range" min="40" max="100" value="100"></div>
+    <div class="f" data-m="convert"><label for="sc">Resize: <span id="scv">100</span>%</label><input id="sc" type="range" min="10" max="100" value="100"></div>
+    <div class="f" data-m="pdf2img"><label for="pz">Resolution</label><select id="pz"><option value="1.5">Standard (1.5x)</option><option value="2" selected>High (2x)</option><option value="3">Ultra (3x)</option></select></div>
+    <div class="f" data-m="img2pdf"><label for="lay">PDF layout</label><select id="lay"><option value="sep">One PDF per image</option><option value="one">All images in one PDF</option></select></div>
+    <div class="f" data-m="img2pdf merge"><label for="ps">Page size</label><select id="ps"><option value="orig">Original image size</option><option value="a4">A4 (fit, centered)</option></select></div>
+    <div class="f" data-m="convert"><label for="rot">Rotate</label><select id="rot"><option value="0">None</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° anticlockwise</option></select></div>
+    <div class="f" data-m="convert"><label for="gray">Colour</label><select id="gray"><option value="0">Original colours</option><option value="1">Black &amp; white</option></select></div>
+    <div class="f" data-m="compress"><label for="cq">Quality: <span id="cqv">75</span>%</label><input id="cq" type="range" min="30" max="95" value="75"></div>
+    <div class="f" data-m="compress"><label for="cmax">Largest side</label><select id="cmax"><option value="0">Keep original size</option><option value="3000">3000 px</option><option value="2000" selected>2000 px</option><option value="1600">1600 px</option><option value="1200">1200 px</option><option value="800">800 px</option></select></div>
+    <div class="f" data-m="compress"><label for="cf">Output format</label><select id="cf"><option value="jpeg">JPEG (best for photos)</option><option value="webp">WebP (smallest)</option><option value="same">Keep original format</option></select></div>
+    <div class="f" data-m="pages"><label for="rng">Pages (e.g. 1-3,5)</label><input id="rng" type="text" placeholder="1-3,5"></div>
+    <div class="f" data-m="pages"><label for="pmode">Action</label><select id="pmode"><option value="keep">Keep these pages</option><option value="del">Delete these pages</option></select></div>
+    <div class="f" data-m="protect"><label for="pw">Password to open the PDF</label><input id="pw" type="text" placeholder="Choose a password" autocomplete="off"></div>
+    <div class="f" data-m="ocr"><label for="lang">Text language</label><select id="lang"><option value="eng">English</option><option value="hin">Hindi</option><option value="eng+hin">English + Hindi</option></select></div>
+    <div class="f" data-m="shrink"><label for="sq">Compression</label><select id="sq"><option value="0.5">Smallest file</option><option value="0.7" selected>Balanced</option><option value="0.85">Better quality</option></select></div>
+  </div>
+  <button id="go" class="btn full" disabled>Start</button>
+  <div class="bar" id="bar"><div></div></div>
+  <div id="status" class="meta" style="margin-top:8px"></div>
 </div>
 
 <div id="results" class="card" hidden></div>
-</main>
+
+<footer>© ConvertPro. Made for fast, private file conversion.</footer>
+</div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
@@ -68,52 +110,108 @@ label{display:block;font-weight:600;margin-bottom:6px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
-let files = [], downloads = null;
+const IMG = "image/*,.heic,.heif", PDF = ".pdf,application/pdf";
+const MODES = {
+  convert: { t: "Convert images", d: "PNG · JPEG · WebP", acc: IMG, hint: "Images: PNG, JPEG, WebP, HEIC (iPhone)…", go: "Convert images" },
+  img2pdf: { t: "Images to PDF", d: "One-page PDFs or merged", acc: IMG, hint: "Images: PNG, JPEG, WebP…", go: "Create PDFs" },
+  pdf2img: { t: "PDF to images", d: "Every page as PNG/JPEG", acc: PDF, hint: "PDF files", go: "Convert PDFs" },
+  merge: { t: "Merge PDFs", d: "Combine PDFs and images", acc: IMG + "," + PDF, hint: "PDFs and images, in the order shown", go: "Merge into one PDF" },
+  split: { t: "Split PDF", d: "One PDF per page", acc: PDF, hint: "PDF files", go: "Split PDF" },
+  pages: { t: "Extract / delete pages", d: "Keep or remove page ranges", acc: PDF, hint: "PDF files", go: "Apply to PDFs" },
+  protect: { t: "Protect PDF", d: "Add an open password", acc: PDF, hint: "PDF files", go: "Protect PDFs" },
+  ocr: { t: "OCR to text", d: "Read text from scans (English, Hindi)", acc: IMG + "," + PDF, hint: "Scanned images or PDFs", go: "Extract text" },
+  compress: { t: "Compress images", d: "Smaller size, keeps clarity", acc: IMG, hint: "Images: JPEG, PNG, WebP, HEIC…", go: "Compress images" },
+  shrink: { t: "Compress PDF", d: "Smaller file (pages become images)", acc: PDF, hint: "PDF files", go: "Compress PDFs" }
+};
+const PDFONLY = ["pdf2img", "split", "pages", "shrink", "protect"];
+let mode = "convert", files = [];
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
-(async () => { try { downloads = await claude.use("downloads"); } catch (e) { downloads = null; } })();
 
-async function saveBlob(name, blob) {
-  if (downloads) return downloads.save({ filename: name, data: blob });
-  if (window.top !== window) { const e = new Error("Saving is not available in this view. Host this page on your own website to let everyone download."); e.code = "unavailable"; throw e; }
-  const u = URL.createObjectURL(blob), a = document.createElement("a");
-  a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
-  setTimeout(() => URL.revokeObjectURL(u), 60000);
-}
-const size = b => b > 1048576 ? (b/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(b/1024))+" KB";
+const size = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
 const base = n => n.replace(/\.[^.]+$/, "");
 const isPdf = f => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+const isHeic = f => /hei[cf]/i.test(f.type) || /\.hei[cf]$/i.test(f.name);
+const isImg = f => f.type.startsWith("image/") || isHeic(f);
+let ENC = null;
+const loadScript = u => new Promise((res, rej) => { const t = document.createElement("script"); t.src = u; t.onload = res; t.onerror = () => rej(new Error("could not load a helper library, check your internet connection")); document.head.append(t); });
+const heicCache = new WeakMap();
+async function fromHeic(f) {
+  if (heicCache.has(f)) return heicCache.get(f);
+  if (!window.heic2any) await loadScript("https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js");
+  let b = await heic2any({ blob: f, toType: "image/png" }); b = Array.isArray(b) ? b[0] : b;
+  heicCache.set(f, b); return b;
+}
+const okFor = f => PDFONLY.includes(mode) ? isPdf(f) : (mode === "merge" || mode === "ocr" ? isPdf(f) || isImg(f) : isImg(f));
+const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 
+/* theme */
+$("theme").onclick = () => {
+  const d = document.documentElement, dark = d.dataset.theme ? d.dataset.theme === "dark" : matchMedia("(prefers-color-scheme:dark)").matches;
+  d.dataset.theme = dark ? "light" : "dark";
+};
+
+/* tabs & options */
+function buildTabs() {
+  const n = $("tabs"); n.textContent = "";
+  Object.entries(MODES).forEach(([k, m]) => {
+    const b = el("button", "tab" + (k === mode ? " on" : "")); b.append(el("b", "", m.t), el("small", "", m.d));
+    b.onclick = () => { mode = k; files = files.filter(okFor); sync(); };
+    n.append(b);
+  });
+}
+function sync() {
+  buildTabs();
+  const m = MODES[mode];
+  $("pick").accept = m.acc; $("hint").textContent = m.hint; $("go").textContent = m.go;
+  document.querySelectorAll(".f").forEach(e => e.classList.toggle("show", e.dataset.m.split(" ").includes(mode)));
+  $("results").hidden = true; renderQueue();
+}
+$("q").oninput = () => $("qv").textContent = $("q").value;
+$("cq").oninput = () => $("cqv").textContent = $("cq").value;
+$("sc").oninput = () => $("scv").textContent = $("sc").value;
+
+/* queue */
 function renderQueue() {
   const q = $("queue"); q.textContent = "";
+  $("qhead").hidden = !files.length;
+  $("qtitle").textContent = files.length + " file" + (files.length > 1 ? "s" : "") + " · " + size(files.reduce((a, f) => a + f.size, 0));
   files.forEach((f, i) => {
-    const r = document.createElement("div"); r.className = "row";
-    const s = document.createElement("div"); s.className = "stack";
-    const n = document.createElement("div"); n.className = "name"; n.textContent = f.name;
-    const m = document.createElement("div"); m.className = "meta"; m.textContent = size(f.size);
-    s.append(n, m);
-    const x = document.createElement("button"); x.className = "link"; x.textContent = "Remove";
+    const r = el("div", "row"), s = el("div", "stack");
+    r.draggable = true; r.title = "Drag to reorder";
+    r.ondragstart = e => { window._d = i; e.dataTransfer.setData("text/plain", String(i)); };
+    r.ondragover = e => e.preventDefault();
+    r.ondrop = e => { e.preventDefault(); const from = window._d; if (from != null && from !== i) { const [m] = files.splice(from, 1); files.splice(i, 0, m); renderQueue(); } window._d = null; };
+    s.append(el("div", "name", f.name), el("div", "meta", size(f.size)));
+    const up = el("button", "ghost", "↑"), dn = el("button", "ghost", "↓"), x = el("button", "ghost", "✕");
+    up.onclick = () => { if (i) { [files[i - 1], files[i]] = [files[i], files[i - 1]]; renderQueue(); } };
+    dn.onclick = () => { if (i < files.length - 1) { [files[i + 1], files[i]] = [files[i], files[i + 1]]; renderQueue(); } };
     x.onclick = () => { files.splice(i, 1); renderQueue(); };
-    r.append(s, x); q.append(r);
+    r.append(s, up, dn, x); q.append(r);
   });
   $("go").disabled = !files.length;
 }
+$("clear").onclick = () => { files = []; $("results").hidden = true; renderQueue(); };
 function addFiles(list) {
-  for (const f of list) if (f.type.startsWith("image/") || isPdf(f)) files.push(f);
+  let skipped = 0;
+  for (const f of list) okFor(f) ? files.push(f) : skipped++;
+  $("status").textContent = skipped ? skipped + " file(s) skipped: not supported in this tool." : "";
   renderQueue();
 }
 $("drop").onclick = () => $("pick").click();
 $("drop").onkeydown = e => { if (e.key === "Enter") $("pick").click(); };
 $("pick").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
-["dragover","dragenter"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.add("over"); }));
-["dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+["dragover", "dragenter"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave", "drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
 $("drop").addEventListener("drop", e => addFiles(e.dataTransfer.files));
 
+/* helpers */
 const toBlob = (c, mime, q) => new Promise(res => c.toBlob(res, mime, q));
-function loadImg(f) {
+async function loadImg(f) {
+  if (isHeic(f)) f = await fromHeic(f);
   return new Promise((res, rej) => {
     const u = URL.createObjectURL(f), im = new Image();
     im.onload = () => { URL.revokeObjectURL(u); res(im); };
-    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("Cannot read " + f.name)); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("Cannot read this image")); };
     im.src = u;
   });
 }
@@ -124,24 +222,21 @@ function canvasFrom(img, w, h, white) {
   x.drawImage(img, 0, 0, w, h);
   return c;
 }
-const MIME = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" };
-const EXT = { png: "png", jpeg: "jpg", webp: "webp" };
+const MIME = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" }, EXT = { png: "png", jpeg: "jpg", webp: "webp" };
 
-async function pdfPages(f, fmt) {
-  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
-  const out = [];
+async function pdfPages(f, fmt, scale, q) {
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, out = [];
   for (let p = 1; p <= doc.numPages; p++) {
-    const page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
+    const page = await doc.getPage(p), vp = page.getViewport({ scale });
     const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
     const x = c.getContext("2d");
     if (fmt !== "png") { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
     await page.render({ canvasContext: x, viewport: vp }).promise;
-    const name = base(f.name) + (doc.numPages > 1 ? "-page-" + p : "") + "." + EXT[fmt];
-    out.push({ name, blob: await toBlob(c, MIME[fmt], 1) });
+    out.push({ name: base(f.name) + (doc.numPages > 1 ? "-page-" + p : "") + "." + EXT[fmt], blob: await toBlob(c, MIME[fmt], q) });
   }
   return out;
 }
-async function addToPdf(pdf, f) {
+async function addToPdf(pdf, f, a4) {
   const img = await loadImg(f), w = img.naturalWidth, h = img.naturalHeight;
   let emb = null;
   try {
@@ -150,89 +245,160 @@ async function addToPdf(pdf, f) {
     else if (f.type === "image/png") emb = await pdf.embedPng(bytes);
   } catch (e) { emb = null; }
   if (emb && (emb.width !== w || emb.height !== h)) emb = null;
-  if (!emb) {
-    const blob = await toBlob(canvasFrom(img, w, h, false), "image/png");
-    emb = await pdf.embedPng(new Uint8Array(await blob.arrayBuffer()));
+  if (!emb) emb = await pdf.embedPng(new Uint8Array(await (await toBlob(canvasFrom(img, w, h, false), "image/png")).arrayBuffer()));
+  let pw = w, ph = h, x = 0, y = 0, dw = w, dh = h;
+  if (a4) {
+    const L = w > h, mg = 28; pw = L ? 841.89 : 595.28; ph = L ? 595.28 : 841.89;
+    const s = Math.min((pw - 2 * mg) / w, (ph - 2 * mg) / h); dw = w * s; dh = h * s; x = (pw - dw) / 2; y = (ph - dh) / 2;
   }
-  pdf.addPage([w, h]).drawImage(emb, { x: 0, y: 0, width: w, height: h });
+  pdf.addPage([pw, ph]).drawImage(emb, { x, y, width: dw, height: dh });
 }
+async function convertCanvas(f, sc, fmt) {
+  const img = await loadImg(f), r = +$("rot").value;
+  const W = Math.max(1, Math.round(img.naturalWidth * sc)), H = Math.max(1, Math.round(img.naturalHeight * sc));
+  const c = document.createElement("canvas"); c.width = r % 180 ? H : W; c.height = r % 180 ? W : H;
+  const x = c.getContext("2d");
+  if (fmt === "jpeg") { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
+  x.translate(c.width / 2, c.height / 2); x.rotate(r * Math.PI / 180); x.drawImage(img, -W / 2, -H / 2, W, H);
+  if ($("gray").value === "1") {
+    const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
+    for (let i = 0; i < d.length; i += 4) { const g = d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; d[i] = d[i + 1] = d[i + 2] = g; }
+    x.putImageData(id, 0, 0);
+  }
+  return c;
+}
+function parseRange(s, n) {
+  const set = new Set();
+  s.split(",").forEach(t => { const m = t.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/); if (!m) return; let a = +m[1], b = m[2] ? +m[2] : a; if (a > b) [a, b] = [b, a]; for (let i = Math.max(1, a); i <= Math.min(n, b); i++) set.add(i - 1); });
+  return [...set].sort((x, y) => x - y);
+}
+const loadPdf = async f => PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+const pdfBlob = async d => new Blob([await d.save()], { type: "application/pdf" });
 
+/* run */
 $("go").onclick = async () => {
-  const fmt = $("fmt").value, out = [], errs = [];
-  $("go").disabled = true; $("results").hidden = true;
-  const total = files.length;
-  try {
-    const merged = fmt === "pdfmerge" ? await PDFLib.PDFDocument.create() : null;
-    let mergedCount = 0;
-    for (let i = 0; i < total; i++) {
-      const f = files[i];
-      $("status").textContent = "Converting " + (i + 1) + " of " + total + "…";
-      try {
-        if (isPdf(f)) {
-          if (fmt.startsWith("pdf")) { errs.push(f.name + " is already a PDF, skipped."); continue; }
-          out.push(...await pdfPages(f, fmt));
-        } else if (fmt === "pdf") {
-          const pdf = await PDFLib.PDFDocument.create(); await addToPdf(pdf, f);
-          out.push({ name: base(f.name) + ".pdf", blob: new Blob([await pdf.save()], { type: "application/pdf" }) });
-        } else if (merged) {
-          await addToPdf(merged, f); mergedCount++;
-        } else {
-          const img = await loadImg(f), c = canvasFrom(img, img.naturalWidth, img.naturalHeight, fmt !== "png");
-          out.push({ name: base(f.name) + "." + EXT[fmt], blob: await toBlob(c, MIME[fmt], 1) });
+  const fmt = $("fmt").value, q = $("q").value / 100, sc = $("sc").value / 100, pz = +$("pz").value;
+  const rot = +$("rot").value, a4 = $("ps").value === "a4", one = $("lay").value === "one";
+  const out = [], errs = [], total = files.length, bar = $("bar"), lang = $("lang").value;
+  let ocrW = null;
+  $("go").disabled = true; $("results").hidden = true; bar.style.display = "block";
+  const dest = (mode === "merge" || (mode === "img2pdf" && one)) ? await PDFLib.PDFDocument.create() : null;
+  let added = 0;
+  for (let i = 0; i < total; i++) {
+    const f = files[i];
+    $("status").textContent = "Processing " + (i + 1) + " of " + total + "…";
+    bar.firstChild.style.width = (i / total * 100) + "%";
+    try {
+      if (mode === "convert") {
+        const c = await convertCanvas(f, sc, fmt);
+        out.push({ name: base(f.name) + "." + EXT[fmt], blob: await toBlob(c, MIME[fmt], q) });
+      } else if (mode === "pdf2img") {
+        out.push(...await pdfPages(f, fmt, pz, q));
+      } else if (mode === "img2pdf" && !one) {
+        const d = await PDFLib.PDFDocument.create(); await addToPdf(d, f, a4);
+        out.push({ name: base(f.name) + ".pdf", blob: await pdfBlob(d) });
+      } else if (mode === "split") {
+        const src = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true }), n = src.getPageCount();
+        for (let p = 0; p < n; p++) {
+          const d = await PDFLib.PDFDocument.create(); d.addPage((await d.copyPages(src, [p]))[0]);
+          out.push({ name: base(f.name) + "-page-" + (p + 1) + ".pdf", blob: await pdfBlob(d) });
         }
-      } catch (e) { errs.push(f.name + ": " + (e.message || "failed")); }
-    }
-    if (merged && mergedCount) out.push({ name: "merged.pdf", blob: new Blob([await merged.save()], { type: "application/pdf" }) });
-  } catch (e) { errs.push(e.message || "Something went wrong"); }
-  $("status").textContent = "";
-  $("go").disabled = !files.length;
+      } else if (mode === "compress") {
+        const img = await loadImg(f), mx = +$("cmax").value, cf = $("cf").value;
+        const long = Math.max(img.naturalWidth, img.naturalHeight), k = mx && long > mx ? mx / long : 1;
+        const t = cf === "same" ? (f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpeg") : cf;
+        const c = canvasFrom(img, Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k)), t === "jpeg");
+        const blob = await toBlob(c, MIME[t], +$("cq").value / 100), pct = Math.round((1 - blob.size / f.size) * 100);
+        if (blob.size >= f.size && k === 1 && !isHeic(f)) out.push({ name: f.name, blob: f, note: "already optimised, original kept" });
+        else out.push({ name: base(f.name) + "-compressed." + EXT[t], blob, note: pct > 0 ? "saved " + pct + "%" : "not smaller" });
+      } else if (mode === "protect") {
+        const pw = $("pw").value; if (!pw) throw new Error("enter a password first");
+        if (!ENC) { const keep = window.PDFLib; await loadScript("https://cdn.jsdelivr.net/npm/pdf-lib-plus-encrypt@1.1.0/dist/pdf-lib-plus-encrypt.min.js"); ENC = window.PDFLib; window.PDFLib = keep; }
+        const d = await ENC.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+        await d.encrypt({ userPassword: pw, ownerPassword: pw });
+        out.push({ name: base(f.name) + "-protected.pdf", blob: new Blob([await d.save()], { type: "application/pdf" }) });
+      } else if (mode === "ocr") {
+        if (!window.Tesseract) await loadScript("https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js");
+        if (!ocrW) { $("status").textContent = "Loading text recognition (first time may take a minute)…"; ocrW = await Tesseract.createWorker(lang); }
+        let text = "";
+        if (isPdf(f)) {
+          const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+          for (let p = 1; p <= doc.numPages; p++) {
+            const pg = await doc.getPage(p), v = pg.getViewport({ scale: 2 }), c = document.createElement("canvas"); c.width = v.width; c.height = v.height;
+            const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+            await pg.render({ canvasContext: x, viewport: v }).promise;
+            text += (p > 1 ? "\n\n--- Page " + p + " ---\n\n" : "") + (await ocrW.recognize(c)).data.text;
+          }
+        } else { const img = await loadImg(f); text = (await ocrW.recognize(canvasFrom(img, img.naturalWidth, img.naturalHeight, true))).data.text; }
+        out.push({ name: base(f.name) + ".txt", blob: new Blob([text], { type: "text/plain" }) });
+      } else if (mode === "pages") {
+        const src = await loadPdf(f), n = src.getPageCount(), set = parseRange($("rng").value, n);
+        if (!set.length) throw new Error("enter pages like 1-3,5");
+        const keep = $("pmode").value === "keep" ? set : [...Array(n).keys()].filter(i => !set.includes(i));
+        if (!keep.length) throw new Error("no pages would be left");
+        const d = await PDFLib.PDFDocument.create(); (await d.copyPages(src, keep)).forEach(p => d.addPage(p));
+        out.push({ name: base(f.name) + "-edited.pdf", blob: await pdfBlob(d) });
+      } else if (mode === "shrink") {
+        const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, d = await PDFLib.PDFDocument.create(), sq = +$("sq").value;
+        for (let p = 1; p <= doc.numPages; p++) {
+          const pg = await doc.getPage(p), v1 = pg.getViewport({ scale: 1 }), v = pg.getViewport({ scale: 1.5 });
+          const c = document.createElement("canvas"); c.width = v.width; c.height = v.height;
+          const x = c.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+          await pg.render({ canvasContext: x, viewport: v }).promise;
+          const emb = await d.embedJpg(new Uint8Array(await (await toBlob(c, "image/jpeg", sq)).arrayBuffer()));
+          d.addPage([v1.width, v1.height]).drawImage(emb, { x: 0, y: 0, width: v1.width, height: v1.height });
+        }
+        const nb = await pdfBlob(d);
+        if (nb.size >= f.size) { out.push({ name: base(f.name) + ".pdf", blob: f }); errs.push(f.name + ": already well optimised, original kept."); }
+        else out.push({ name: base(f.name) + "-compressed.pdf", blob: nb });
+      } else if (isPdf(f)) {
+        const src = await PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
+        (await dest.copyPages(src, src.getPageIndices())).forEach(p => dest.addPage(p)); added++;
+      } else { await addToPdf(dest, f, a4); added++; }
+    } catch (e) { errs.push(f.name + ": " + (e.message || "could not be processed")); }
+  }
+  if (ocrW) await ocrW.terminate();
+  if (dest && added) out.push({ name: mode === "merge" ? "merged.pdf" : "images.pdf", blob: await pdfBlob(dest) });
+  bar.firstChild.style.width = "100%"; setTimeout(() => bar.style.display = "none", 600);
+  $("status").textContent = ""; $("go").disabled = !files.length;
   showResults(out, errs);
 };
 
+/* download */
+function saveBlob(name, blob) {
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
 function showResults(out, errs) {
   const box = $("results"); box.textContent = ""; box.hidden = false;
-  const h = document.createElement("label"); h.textContent = out.length ? "Ready to download" : "Nothing converted"; box.append(h);
-  const rows = [];
-  const markDone = b => { const d = document.createElement("span"); d.className = "done"; d.textContent = "✓ Downloaded"; b.replaceWith(d); };
+  const hd = el("div", "hd"); hd.append(el("h2", "", out.length ? out.length + " file" + (out.length > 1 ? "s" : "") + " ready" : "Nothing was created"));
+  box.append(hd);
+  const btns = [], done = b => b.replaceWith(el("span", "done", "✓ Downloaded"));
   if (out.length > 1) {
-    const all = document.createElement("button"); all.className = "btn full"; all.textContent = "Download all (" + out.length + " files in one ZIP)";
+    const all = el("button", "btn full", "Download all (" + out.length + " files, one ZIP)"); all.style.marginTop = "0"; all.style.marginBottom = "8px";
     all.onclick = async () => {
       all.disabled = true; all.textContent = "Packing files…";
       try {
         const z = new JSZip(), used = {};
         out.forEach(o => { let n = o.name, k = 1; while (used[n]) { k++; n = base(o.name) + "-" + k + o.name.slice(base(o.name).length); } used[n] = 1; z.file(n, o.blob, { compression: "STORE" }); });
-        const zb = await z.generateAsync({ type: "blob", compression: "STORE" });
-        await saveBlob("converted-files.zip", zb);
-        rows.forEach(b => { if (b.isConnected) markDone(b); });
-        markDone(all);
-      } catch (e) {
-        all.disabled = false; all.textContent = "Download all (" + out.length + " files in one ZIP)";
-        if (e && e.code !== "declined") { const p = document.createElement("div"); p.className = "note err"; p.textContent = "Could not save: " + (e.message || e.code); box.append(p); }
-      }
+        saveBlob("convertpro-files.zip", await z.generateAsync({ type: "blob", compression: "STORE" }));
+        btns.forEach(b => b.isConnected && done(b)); done(all);
+      } catch (e) { all.disabled = false; all.textContent = "Try download again"; }
     };
     box.append(all);
   }
   out.forEach(o => {
-    const r = document.createElement("div"); r.className = "row";
-    const s = document.createElement("div"); s.className = "stack";
-    const n = document.createElement("div"); n.className = "name"; n.textContent = o.name;
-    const m = document.createElement("div"); m.className = "meta"; m.textContent = size(o.blob.size);
-    s.append(n, m);
-    const b = document.createElement("button"); b.className = "btn"; b.textContent = "Download";
-    b.onclick = async () => {
-      b.disabled = true;
-      try {
-        await saveBlob(o.name, o.blob);
-        markDone(b);
-      } catch (e) {
-        b.disabled = false;
-        if (e && e.code !== "declined") { m.textContent = "Could not save: " + (e.message || e.code); m.className = "meta err"; }
-      }
-    };
-    rows.push(b); r.append(s, b); box.append(r);
+    const r = el("div", "row");
+    if (o.blob.type.startsWith("image/")) { const t = el("img", "thumb"); t.src = URL.createObjectURL(o.blob); t.alt = ""; r.append(t); }
+    const s = el("div", "stack"); s.append(el("div", "name", o.name), el("div", "meta", size(o.blob.size) + (o.note ? " · " + o.note : "")));
+    const b = el("button", "btn", "Download");
+    b.onclick = () => { saveBlob(o.name, o.blob); done(b); };
+    btns.push(b); r.append(s, b); box.append(r);
   });
-  errs.forEach(t => { const p = document.createElement("div"); p.className = "note err"; p.textContent = t; box.append(p); });
+  errs.forEach(t => box.append(el("div", "err", t)));
 }
+sync();
 </script>
 </body>
 </html>
