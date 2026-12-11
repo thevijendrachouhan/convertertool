@@ -103,15 +103,13 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:20px 0 40px
 <div class="card">
   <div class="grid">
     <div class="f" data-m="convert pdf2img"><label for="fmt">Output format</label><select id="fmt"><option value="png">PNG (lossless)</option><option value="jpeg">JPEG</option><option value="webp">WebP</option></select></div>
-    <div class="f" data-m="convert pdf2img"><label for="q">Quality: <span id="qv">100</span>% (JPEG/WebP)</label><input id="q" type="range" min="40" max="100" value="100"></div>
+    <div class="f" data-m="convert pdf2img"><label for="q">Quality: <span id="qv">80</span>% (JPEG/WebP, lower = smaller file)</label><input id="q" type="range" min="40" max="100" value="80"></div>
     <div class="f" data-m="convert"><label for="sc">Resize: <span id="scv">100</span>%</label><input id="sc" type="range" min="10" max="100" value="100"></div>
     <div class="f" data-m="pdf2img"><label for="pz">Resolution</label><select id="pz"><option value="1.5">Standard (1.5x)</option><option value="2" selected>High (2x)</option><option value="3">Ultra (3x)</option></select></div>
     <div class="f" data-m="img2pdf"><label for="lay">PDF layout</label><select id="lay"><option value="sep">One PDF per image</option><option value="one">All images in one PDF</option></select></div>
     <div class="f" data-m="img2pdf merge"><label for="ps">Page size</label><select id="ps"><option value="orig">Original image size</option><option value="a4">A4 (fit, centered)</option></select></div>
-    <div class="f" data-m="convert"><label for="rot">Rotate</label><select id="rot"><option value="0">None</option><option value="90">90° clockwise</option><option value="180">180°</option><option value="270">90° anticlockwise</option></select></div>
-    <div class="f" data-m="convert"><label for="gray">Colour</label><select id="gray"><option value="0">Original colours</option><option value="1">Black &amp; white</option></select></div>
     <div class="f" data-m="compress"><label for="cq">Quality: <span id="cqv">75</span>%</label><input id="cq" type="range" min="30" max="95" value="75"></div>
-    <div class="f" data-m="compress"><label for="cmax">Largest side</label><select id="cmax"><option value="0">Keep original size</option><option value="3000">3000 px</option><option value="2000" selected>2000 px</option><option value="1600">1600 px</option><option value="1200">1200 px</option><option value="800">800 px</option></select></div>
+    <div class="f" data-m="compress"><label for="cmax">Largest side (pixels, px)</label><select id="cmax"><option value="0">Keep original size</option><option value="3000">3000 px</option><option value="2000" selected>2000 px</option><option value="1600">1600 px</option><option value="1200">1200 px</option><option value="800">800 px</option></select></div>
     <div class="f" data-m="compress"><label for="cf">Output format</label><select id="cf"><option value="jpeg">JPEG (best for photos)</option><option value="webp">WebP (smallest)</option><option value="same">Keep original format</option></select></div>
     <div class="f" data-m="pages"><label for="rng">Pages (e.g. 1-3,5)</label><input id="rng" type="text" placeholder="1-3,5"></div>
     <div class="f" data-m="pages"><label for="pmode">Action</label><select id="pmode"><option value="keep">Keep these pages</option><option value="del">Delete these pages</option></select></div>
@@ -301,18 +299,8 @@ async function addToPdf(pdf, f, a4) {
   pdf.addPage([pw, ph]).drawImage(emb, { x, y, width: dw, height: dh });
 }
 async function convertCanvas(f, sc, fmt) {
-  const img = await loadImg(f), r = +$("rot").value;
-  const W = Math.max(1, Math.round(img.naturalWidth * sc)), H = Math.max(1, Math.round(img.naturalHeight * sc));
-  const c = document.createElement("canvas"); c.width = r % 180 ? H : W; c.height = r % 180 ? W : H;
-  const x = c.getContext("2d");
-  if (fmt === "jpeg") { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
-  x.translate(c.width / 2, c.height / 2); x.rotate(r * Math.PI / 180); x.drawImage(img, -W / 2, -H / 2, W, H);
-  if ($("gray").value === "1") {
-    const id = x.getImageData(0, 0, c.width, c.height), d = id.data;
-    for (let i = 0; i < d.length; i += 4) { const g = d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114; d[i] = d[i + 1] = d[i + 2] = g; }
-    x.putImageData(id, 0, 0);
-  }
-  return c;
+  const img = await loadImg(f);
+  return canvasFrom(img, Math.max(1, Math.round(img.naturalWidth * sc)), Math.max(1, Math.round(img.naturalHeight * sc)), fmt === "jpeg");
 }
 function parseRange(s, n) {
   const set = new Set();
@@ -375,7 +363,7 @@ async function runPreview() {
 /* run */
 $("go").onclick = async () => {
   const fmt = $("fmt").value, q = $("q").value / 100, sc = $("sc").value / 100, pz = +$("pz").value;
-  const rot = +$("rot").value, a4 = $("ps").value === "a4", one = $("lay").value === "one";
+  const a4 = $("ps").value === "a4", one = $("lay").value === "one";
   const out = [], errs = [], list = files.slice(), total = list.length, bar = $("bar"), lang = $("lang").value;
   let ocrW = null;
   $("go").disabled = true; $("results").hidden = true; bar.style.display = "block"; clearTimeout(pvT); pvTok++;
