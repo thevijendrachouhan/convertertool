@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Free File Converter</title>
+<meta name="claude:search" content="A free file converter that works in the browser. Upload many images or PDFs at once and convert between PNG, JPEG, WebP and PDF, including images to PDF and PDF to PNG. Each result has a download button that turns into a Downloaded tick once saved. Files never leave your device.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#1b1f24;--muted:#667085;--line:#e3e6eb;--accent:#2563eb;--accent-text:#fff;--ok:#16794a;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14161a;--card:#1d2026;--text:#eceff3;--muted:#9aa3b0;--line:#2d3139;--accent:#5b8dff;--accent-text:#0b1020;--ok:#4cc38a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#14161a;--card:#1d2026;--text:#eceff3;--muted:#9aa3b0;--line:#2d3139;--accent:#5b8dff;--accent-text:#0b1020;--ok:#4cc38a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:1.5rem;margin:8px 0 4px}
+p.sub{color:var(--muted);margin:0 0 16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+#drop{border:2px dashed var(--line);border-radius:12px;padding:28px 12px;text-align:center;cursor:pointer;color:var(--muted)}
+#drop.over{border-color:var(--accent);color:var(--text)}
+button,select{font:inherit;border-radius:10px}
+select{width:100%;padding:10px;border:1px solid var(--line);background:var(--card);color:var(--text)}
+label{display:block;font-weight:600;margin-bottom:6px}
+.btn{background:var(--accent);color:var(--accent-text);border:0;padding:10px 16px;font-weight:600;cursor:pointer}
+.btn:disabled{opacity:.5;cursor:default}
+.btn.full{width:100%;margin-top:12px;padding:13px}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .meta{color:var(--muted);font-size:.85rem}
+.done{color:var(--ok);font-weight:600;white-space:nowrap}
+.link{background:none;border:0;color:var(--muted);cursor:pointer;padding:4px 8px}
+.stack{flex:1;min-width:0}
+.note{color:var(--muted);font-size:.9rem;margin-top:8px}
+.err{color:#c0392b}
+</style>
+</head>
+<body>
+<main>
+<h1>Free File Converter</h1>
+<p class="sub">Convert images and PDFs between PNG, JPEG, WebP and PDF. Everything happens on your device.</p>
+
+<div class="card">
+  <div id="drop" tabindex="0">Tap or drop images / PDFs here<br><small>You can select many files at once</small></div>
+  <input id="pick" type="file" multiple accept="image/*,application/pdf,.pdf" hidden>
+  <div id="queue"></div>
+</div>
+
+<div class="card">
+  <label for="fmt">Convert to</label>
+  <select id="fmt">
+    <option value="png">PNG image</option>
+    <option value="jpeg">JPEG image</option>
+    <option value="webp">WebP image</option>
+    <option value="pdf">PDF (one PDF per image)</option>
+    <option value="pdfmerge">PDF (all images in one PDF)</option>
+  </select>
+  <div class="note">PDF files you add are turned into one image per page.</div>
+  <button id="go" class="btn full" disabled>Convert</button>
+  <div id="status" class="note"></div>
+</div>
+
+<div id="results" class="card" hidden></div>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+let files = [], downloads = null;
+if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+(async () => { try { downloads = await claude.use("downloads"); } catch (e) { downloads = null; } })();
+
+async function saveBlob(name, blob) {
+  if (downloads) return downloads.save({ filename: name, data: blob });
+  if (window.top !== window) { const e = new Error("Saving is not available in this view. Host this page on your own website to let everyone download."); e.code = "unavailable"; throw e; }
+  const u = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href = u; a.download = name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+}
+const size = b => b > 1048576 ? (b/1048576).toFixed(1)+" MB" : Math.max(1,Math.round(b/1024))+" KB";
+const base = n => n.replace(/\.[^.]+$/, "");
+const isPdf = f => f.type === "application/pdf" || /\.pdf$/i.test(f.name);
+
+function renderQueue() {
+  const q = $("queue"); q.textContent = "";
+  files.forEach((f, i) => {
+    const r = document.createElement("div"); r.className = "row";
+    const s = document.createElement("div"); s.className = "stack";
+    const n = document.createElement("div"); n.className = "name"; n.textContent = f.name;
+    const m = document.createElement("div"); m.className = "meta"; m.textContent = size(f.size);
+    s.append(n, m);
+    const x = document.createElement("button"); x.className = "link"; x.textContent = "Remove";
+    x.onclick = () => { files.splice(i, 1); renderQueue(); };
+    r.append(s, x); q.append(r);
+  });
+  $("go").disabled = !files.length;
+}
+function addFiles(list) {
+  for (const f of list) if (f.type.startsWith("image/") || isPdf(f)) files.push(f);
+  renderQueue();
+}
+$("drop").onclick = () => $("pick").click();
+$("drop").onkeydown = e => { if (e.key === "Enter") $("pick").click(); };
+$("pick").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
+["dragover","dragenter"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.add("over"); }));
+["dragleave","drop"].forEach(t => $("drop").addEventListener(t, e => { e.preventDefault(); $("drop").classList.remove("over"); }));
+$("drop").addEventListener("drop", e => addFiles(e.dataTransfer.files));
+
+const toBlob = (c, mime, q) => new Promise(res => c.toBlob(res, mime, q));
+function loadImg(f) {
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(f), im = new Image();
+    im.onload = () => { URL.revokeObjectURL(u); res(im); };
+    im.onerror = () => { URL.revokeObjectURL(u); rej(new Error("Cannot read " + f.name)); };
+    im.src = u;
+  });
+}
+function canvasFrom(img, w, h, white) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h;
+  const x = c.getContext("2d");
+  if (white) { x.fillStyle = "#fff"; x.fillRect(0, 0, w, h); }
+  x.drawImage(img, 0, 0, w, h);
+  return c;
+}
+const MIME = { png: "image/png", jpeg: "image/jpeg", webp: "image/webp" };
+const EXT = { png: "png", jpeg: "jpg", webp: "webp" };
+
+async function pdfPages(f, fmt) {
+  const doc = await pdfjsLib.getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise;
+  const out = [];
+  for (let p = 1; p <= doc.numPages; p++) {
+    const page = await doc.getPage(p), vp = page.getViewport({ scale: 2 });
+    const c = document.createElement("canvas"); c.width = vp.width; c.height = vp.height;
+    const x = c.getContext("2d");
+    if (fmt !== "png") { x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }
+    await page.render({ canvasContext: x, viewport: vp }).promise;
+    const name = base(f.name) + (doc.numPages > 1 ? "-page-" + p : "") + "." + EXT[fmt];
+    out.push({ name, blob: await toBlob(c, MIME[fmt], 1) });
+  }
+  return out;
+}
+async function addToPdf(pdf, f) {
+  const img = await loadImg(f), w = img.naturalWidth, h = img.naturalHeight;
+  let emb = null;
+  try {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (f.type === "image/jpeg") emb = await pdf.embedJpg(bytes);
+    else if (f.type === "image/png") emb = await pdf.embedPng(bytes);
+  } catch (e) { emb = null; }
+  if (emb && (emb.width !== w || emb.height !== h)) emb = null;
+  if (!emb) {
+    const blob = await toBlob(canvasFrom(img, w, h, false), "image/png");
+    emb = await pdf.embedPng(new Uint8Array(await blob.arrayBuffer()));
+  }
+  pdf.addPage([w, h]).drawImage(emb, { x: 0, y: 0, width: w, height: h });
+}
+
+$("go").onclick = async () => {
+  const fmt = $("fmt").value, out = [], errs = [];
+  $("go").disabled = true; $("results").hidden = true;
+  const total = files.length;
+  try {
+    const merged = fmt === "pdfmerge" ? await PDFLib.PDFDocument.create() : null;
+    let mergedCount = 0;
+    for (let i = 0; i < total; i++) {
+      const f = files[i];
+      $("status").textContent = "Converting " + (i + 1) + " of " + total + "…";
+      try {
+        if (isPdf(f)) {
+          if (fmt.startsWith("pdf")) { errs.push(f.name + " is already a PDF, skipped."); continue; }
+          out.push(...await pdfPages(f, fmt));
+        } else if (fmt === "pdf") {
+          const pdf = await PDFLib.PDFDocument.create(); await addToPdf(pdf, f);
+          out.push({ name: base(f.name) + ".pdf", blob: new Blob([await pdf.save()], { type: "application/pdf" }) });
+        } else if (merged) {
+          await addToPdf(merged, f); mergedCount++;
+        } else {
+          const img = await loadImg(f), c = canvasFrom(img, img.naturalWidth, img.naturalHeight, fmt !== "png");
+          out.push({ name: base(f.name) + "." + EXT[fmt], blob: await toBlob(c, MIME[fmt], 1) });
+        }
+      } catch (e) { errs.push(f.name + ": " + (e.message || "failed")); }
+    }
+    if (merged && mergedCount) out.push({ name: "merged.pdf", blob: new Blob([await merged.save()], { type: "application/pdf" }) });
+  } catch (e) { errs.push(e.message || "Something went wrong"); }
+  $("status").textContent = "";
+  $("go").disabled = !files.length;
+  showResults(out, errs);
+};
+
+function showResults(out, errs) {
+  const box = $("results"); box.textContent = ""; box.hidden = false;
+  const h = document.createElement("label"); h.textContent = out.length ? "Ready to download" : "Nothing converted"; box.append(h);
+  const rows = [];
+  const markDone = b => { const d = document.createElement("span"); d.className = "done"; d.textContent = "✓ Downloaded"; b.replaceWith(d); };
+  if (out.length > 1) {
+    const all = document.createElement("button"); all.className = "btn full"; all.textContent = "Download all (" + out.length + " files in one ZIP)";
+    all.onclick = async () => {
+      all.disabled = true; all.textContent = "Packing files…";
+      try {
+        const z = new JSZip(), used = {};
+        out.forEach(o => { let n = o.name, k = 1; while (used[n]) { k++; n = base(o.name) + "-" + k + o.name.slice(base(o.name).length); } used[n] = 1; z.file(n, o.blob, { compression: "STORE" }); });
+        const zb = await z.generateAsync({ type: "blob", compression: "STORE" });
+        await saveBlob("converted-files.zip", zb);
+        rows.forEach(b => { if (b.isConnected) markDone(b); });
+        markDone(all);
+      } catch (e) {
+        all.disabled = false; all.textContent = "Download all (" + out.length + " files in one ZIP)";
+        if (e && e.code !== "declined") { const p = document.createElement("div"); p.className = "note err"; p.textContent = "Could not save: " + (e.message || e.code); box.append(p); }
+      }
+    };
+    box.append(all);
+  }
+  out.forEach(o => {
+    const r = document.createElement("div"); r.className = "row";
+    const s = document.createElement("div"); s.className = "stack";
+    const n = document.createElement("div"); n.className = "name"; n.textContent = o.name;
+    const m = document.createElement("div"); m.className = "meta"; m.textContent = size(o.blob.size);
+    s.append(n, m);
+    const b = document.createElement("button"); b.className = "btn"; b.textContent = "Download";
+    b.onclick = async () => {
+      b.disabled = true;
+      try {
+        await saveBlob(o.name, o.blob);
+        markDone(b);
+      } catch (e) {
+        b.disabled = false;
+        if (e && e.code !== "declined") { m.textContent = "Could not save: " + (e.message || e.code); m.className = "meta err"; }
+      }
+    };
+    rows.push(b); r.append(s, b); box.append(r);
+  });
+  errs.forEach(t => { const p = document.createElement("div"); p.className = "note err"; p.textContent = t; box.append(p); });
+}
+</script>
+</body>
+</html>
