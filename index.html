@@ -55,6 +55,31 @@ button{font:inherit}
 .err{color:var(--bad);font-size:.88rem;margin-top:6px}
 details{border-top:1px solid var(--line);padding:12px 0}summary{cursor:pointer;font-weight:600}
 details p{color:var(--muted);margin:8px 0 0}
+[hidden]{display:none!important}
+.hd{flex-wrap:wrap}
+.rt{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;color:var(--muted);padding:5px 10px;cursor:pointer;font-size:.8rem}
+.seg button.on{background:linear-gradient(90deg,var(--a1),var(--a2));color:var(--at);font-weight:700}
+.acts{display:flex;gap:6px}
+.thumb{flex:none}
+.ph{display:flex;align-items:center;justify-content:center;font-size:.7rem;font-weight:700;color:var(--muted)}
+.type,.sz{display:none;color:var(--muted);font-size:.85rem}
+.thead{font-size:.72rem;color:var(--muted);font-weight:700;text-transform:uppercase}
+.vw:not(.view-table) .thead{display:none}
+.view-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.view-strip{display:grid;grid-auto-flow:column;grid-auto-columns:150px;gap:12px;overflow-x:auto;padding-bottom:8px}
+.view-grid .row,.view-strip .row{flex-direction:column;align-items:stretch;border:1px solid var(--line);border-radius:14px;padding:10px;background:var(--solid);min-width:0}
+.view-grid .thumb,.view-strip .thumb{width:100%;height:100px}
+.view-grid .stack,.view-strip .stack{flex:none}
+.view-grid .acts,.view-strip .acts{justify-content:space-between}
+.view-grid .row>.btn,.view-strip .row>.btn,.view-grid .row>.done,.view-strip .row>.done{width:100%;text-align:center}
+.view-table .row{display:grid;grid-template-columns:minmax(0,1fr) 64px 76px 140px;gap:10px;align-items:center}
+.view-table .thumb,.view-table .meta{display:none}
+.view-table .type,.view-table .sz{display:block}
+.view-table .acts{justify-content:flex-end}
+.view-table .row>.btn,.view-table .row>.done{justify-self:end}
+@media (max-width:560px){.view-table .row{grid-template-columns:minmax(0,1fr) 70px 130px}.view-table .type{display:none}}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:20px 0 40px}
 </style>
 </head>
@@ -71,7 +96,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:20px 0 40px
 <div class="card">
   <div id="drop" tabindex="0" role="button"><big>⬆️</big><b>Tap to choose files, or drag &amp; drop</b><br><small id="hint"></small></div>
   <input id="pick" type="file" multiple hidden>
-  <div id="qhead" class="hd" hidden style="margin-top:14px"><h2 id="qtitle"></h2><button class="ghost" id="clear">Clear all</button></div>
+  <div id="qhead" class="hd" hidden style="margin-top:14px"><h2 id="qtitle"></h2><div class="rt"><div class="seg" id="views"></div><button class="ghost" id="clear">Clear all</button></div></div>
   <div id="queue"></div>
 </div>
 
@@ -124,7 +149,26 @@ const MODES = {
   shrink: { t: "Compress PDF", d: "Smaller file (pages become images)", acc: PDF, hint: "PDF files", go: "Compress PDFs" }
 };
 const PDFONLY = ["pdf2img", "split", "pages", "shrink", "protect"];
-let mode = "convert", files = [];
+let mode = "convert", files = [], view = "list";
+try { view = localStorage.getItem("cpview") || "list"; } catch (e) {}
+const VIEWS = [["list", "List"], ["grid", "Grid"], ["strip", "Horizontal"], ["table", "Table"]];
+const thumbs = new WeakMap(), ext = n => (n.split(".").pop() || "").toUpperCase().slice(0, 5);
+function thumb(f) {
+  if (isImg(f) && !isHeic(f)) {
+    let u = thumbs.get(f); if (!u) { u = URL.createObjectURL(f); thumbs.set(f, u); }
+    const t = el("img", "thumb"); t.src = u; t.loading = "lazy"; t.decoding = "async"; t.alt = ""; return t;
+  }
+  return el("div", "thumb ph", isPdf(f) ? "PDF" : isHeic(f) ? "HEIC" : "FILE");
+}
+function thead() { const h = el("div", "row thead"); h.append(el("div", "", "Name"), el("div", "type", "Type"), el("div", "sz", "Size"), el("div", "", "")); return h; }
+function buildViews() {
+  const v = $("views"); v.textContent = "";
+  VIEWS.forEach(([k, l]) => {
+    const b = el("button", k === view ? "on" : "", l); b.title = l + " view";
+    b.onclick = () => { view = k; try { localStorage.setItem("cpview", k); } catch (e) {} document.querySelectorAll(".vw").forEach(e => e.className = "vw view-" + view); buildViews(); };
+    v.append(b);
+  });
+}
 if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
 const size = b => b > 1048576 ? (b / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(b / 1024)) + " KB";
@@ -167,30 +211,33 @@ function sync() {
   $("results").hidden = true; renderQueue();
 }
 $("q").oninput = () => $("qv").textContent = $("q").value;
-$("cq").oninput = () => $("cqv").textContent = $("cq").value;
+$("cq").oninput = () => { $("cqv").textContent = $("cq").value; schedulePreview(); };
+$("cmax").onchange = $("cf").onchange = () => schedulePreview();
 $("sc").oninput = () => $("scv").textContent = $("sc").value;
 
 /* queue */
 function renderQueue() {
-  const q = $("queue"); q.textContent = "";
+  const q = $("queue"); q.textContent = ""; q.className = "vw view-" + view; if (files.length) q.append(thead());
   $("qhead").hidden = !files.length;
-  $("qtitle").textContent = files.length + " file" + (files.length > 1 ? "s" : "") + " · " + size(files.reduce((a, f) => a + f.size, 0));
+  updateTitle();
   files.forEach((f, i) => {
     const r = el("div", "row"), s = el("div", "stack");
     r.draggable = true; r.title = "Drag to reorder";
     r.ondragstart = e => { window._d = i; e.dataTransfer.setData("text/plain", String(i)); };
     r.ondragover = e => e.preventDefault();
     r.ondrop = e => { e.preventDefault(); const from = window._d; if (from != null && from !== i) { const [m] = files.splice(from, 1); files.splice(i, 0, m); renderQueue(); } window._d = null; };
-    s.append(el("div", "name", f.name), el("div", "meta", size(f.size)));
+    const mt = el("div", "meta", size(f.size)); s.append(el("div", "name", f.name), mt);
     const up = el("button", "ghost", "↑"), dn = el("button", "ghost", "↓"), x = el("button", "ghost", "✕");
     up.onclick = () => { if (i) { [files[i - 1], files[i]] = [files[i], files[i - 1]]; renderQueue(); } };
     dn.onclick = () => { if (i < files.length - 1) { [files[i + 1], files[i]] = [files[i], files[i + 1]]; renderQueue(); } };
-    x.onclick = () => { files.splice(i, 1); renderQueue(); };
-    r.append(s, up, dn, x); q.append(r);
+    x.onclick = () => { const u = thumbs.get(f); if (u) URL.revokeObjectURL(u); files.splice(i, 1); renderQueue(); };
+    const ac = el("div", "acts"); ac.append(up, dn, x); const sz = el("div", "sz", size(f.size)); live.set(f, { m: mt, z: sz }); r.append(thumb(f), s, el("div", "type", ext(f.name)), sz, ac); q.append(r);
+    const c0 = cache.get(f); if (mode === "compress" && c0 && c0.key === cKey()) showLive(f, c0.r);
   });
   $("go").disabled = !files.length;
+  schedulePreview();
 }
-$("clear").onclick = () => { files = []; $("results").hidden = true; renderQueue(); };
+$("clear").onclick = () => { files.forEach(f => { const u = thumbs.get(f); if (u) URL.revokeObjectURL(u); }); files = []; $("results").hidden = true; renderQueue(); };
 function addFiles(list) {
   let skipped = 0;
   for (const f of list) okFor(f) ? files.push(f) : skipped++;
@@ -205,7 +252,7 @@ $("pick").onchange = e => { addFiles(e.target.files); e.target.value = ""; };
 $("drop").addEventListener("drop", e => addFiles(e.dataTransfer.files));
 
 /* helpers */
-const toBlob = (c, mime, q) => new Promise(res => c.toBlob(res, mime, q));
+const toBlob = (c, mime, q) => new Promise((res, rej) => c.toBlob(b => !b ? rej(new Error("This image is too large for your browser. Try a smaller size or lower resolution.")) : (mime && b.type !== mime ? rej(new Error(mime.split("/")[1].toUpperCase() + " is not supported by this browser. Choose another format.")) : res(b)), mime, q));
 async function loadImg(f) {
   if (isHeic(f)) f = await fromHeic(f);
   return new Promise((res, rej) => {
@@ -275,17 +322,67 @@ function parseRange(s, n) {
 const loadPdf = async f => PDFLib.PDFDocument.load(await f.arrayBuffer(), { ignoreEncryption: true });
 const pdfBlob = async d => new Blob([await d.save()], { type: "application/pdf" });
 
+/* live compress preview */
+const live = new WeakMap(), cache = new WeakMap();
+let pvT = 0, pvTok = 0;
+const cKey = () => $("cq").value + "|" + $("cmax").value + "|" + $("cf").value;
+const size2 = b => b >= 1048576 ? (b / 1048576).toFixed(2) + " MB" : (b / 1024).toFixed(1) + " KB";
+async function compressOne(f) {
+  const key = cKey(), c0 = cache.get(f);
+  if (c0 && c0.key === key) return c0.r;
+  const img = await loadImg(f), mx = +$("cmax").value, cf = $("cf").value;
+  const long = Math.max(img.naturalWidth, img.naturalHeight), k = mx && long > mx ? mx / long : 1;
+  const t = cf === "same" ? (f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpeg") : cf;
+  const c = canvasFrom(img, Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k)), t === "jpeg");
+  const blob = await toBlob(c, MIME[t], +$("cq").value / 100), pct = Math.round((1 - blob.size / f.size) * 100);
+  const r = blob.size >= f.size && k === 1 && !isHeic(f)
+    ? { name: f.name, blob: f, note: "already optimised, original kept", kept: true }
+    : { name: base(f.name) + "-compressed." + EXT[t], blob, note: pct > 0 ? "saved " + pct + "%" : "not smaller" };
+  cache.set(f, { key, r }); return r;
+}
+function showLive(f, r) {
+  const l = live.get(f); if (!l) return;
+  const pct = Math.round((1 - r.blob.size / f.size) * 100);
+  l.m.textContent = size2(f.size) + " → " + size2(r.blob.size) + (r.kept ? " (no gain, original kept)" : pct > 0 ? " (−" + pct + "%)" : " (+" + (-pct) + "%)");
+  l.z.textContent = size2(r.blob.size);
+}
+function updateTitle() {
+  let t = files.length + " file" + (files.length > 1 ? "s" : "") + " · " + size(files.reduce((a, f) => a + f.size, 0));
+  if (mode === "compress" && files.length) {
+    let tot = 0, ok = true;
+    files.forEach(f => { const c = cache.get(f); if (c && c.key === cKey()) tot += c.r.blob.size; else ok = false; });
+    if (ok) t += " → " + size2(tot);
+  }
+  $("qtitle").textContent = t;
+}
+function schedulePreview() {
+  clearTimeout(pvT); pvTok++;
+  if (mode !== "compress") return;
+  files.forEach(f => { const l = live.get(f), c = cache.get(f); if (l && !(c && c.key === cKey())) { l.m.textContent = size(f.size) + " → calculating…"; l.z.textContent = "…"; } });
+  updateTitle();
+  pvT = setTimeout(runPreview, 350);
+}
+async function runPreview() {
+  const tok = ++pvTok;
+  for (const f of files.slice()) {
+    if (tok !== pvTok) return;
+    try { showLive(f, await compressOne(f)); }
+    catch (e) { const l = live.get(f); if (l) { l.m.textContent = size(f.size) + " → could not estimate"; l.z.textContent = "–"; } }
+  }
+  if (tok === pvTok) updateTitle();
+}
+
 /* run */
 $("go").onclick = async () => {
   const fmt = $("fmt").value, q = $("q").value / 100, sc = $("sc").value / 100, pz = +$("pz").value;
   const rot = +$("rot").value, a4 = $("ps").value === "a4", one = $("lay").value === "one";
-  const out = [], errs = [], total = files.length, bar = $("bar"), lang = $("lang").value;
+  const out = [], errs = [], list = files.slice(), total = list.length, bar = $("bar"), lang = $("lang").value;
   let ocrW = null;
-  $("go").disabled = true; $("results").hidden = true; bar.style.display = "block";
+  $("go").disabled = true; $("results").hidden = true; bar.style.display = "block"; clearTimeout(pvT); pvTok++;
   const dest = (mode === "merge" || (mode === "img2pdf" && one)) ? await PDFLib.PDFDocument.create() : null;
   let added = 0;
   for (let i = 0; i < total; i++) {
-    const f = files[i];
+    const f = list[i];
     $("status").textContent = "Processing " + (i + 1) + " of " + total + "…";
     bar.firstChild.style.width = (i / total * 100) + "%";
     try {
@@ -304,13 +401,7 @@ $("go").onclick = async () => {
           out.push({ name: base(f.name) + "-page-" + (p + 1) + ".pdf", blob: await pdfBlob(d) });
         }
       } else if (mode === "compress") {
-        const img = await loadImg(f), mx = +$("cmax").value, cf = $("cf").value;
-        const long = Math.max(img.naturalWidth, img.naturalHeight), k = mx && long > mx ? mx / long : 1;
-        const t = cf === "same" ? (f.type === "image/png" ? "png" : f.type === "image/webp" ? "webp" : "jpeg") : cf;
-        const c = canvasFrom(img, Math.max(1, Math.round(img.naturalWidth * k)), Math.max(1, Math.round(img.naturalHeight * k)), t === "jpeg");
-        const blob = await toBlob(c, MIME[t], +$("cq").value / 100), pct = Math.round((1 - blob.size / f.size) * 100);
-        if (blob.size >= f.size && k === 1 && !isHeic(f)) out.push({ name: f.name, blob: f, note: "already optimised, original kept" });
-        else out.push({ name: base(f.name) + "-compressed." + EXT[t], blob, note: pct > 0 ? "saved " + pct + "%" : "not smaller" });
+        out.push(await compressOne(f));
       } else if (mode === "protect") {
         const pw = $("pw").value; if (!pw) throw new Error("enter a password first");
         if (!ENC) { const keep = window.PDFLib; await loadScript("https://cdn.jsdelivr.net/npm/pdf-lib-plus-encrypt@1.1.0/dist/pdf-lib-plus-encrypt.min.js"); ENC = window.PDFLib; window.PDFLib = keep; }
@@ -372,6 +463,7 @@ function saveBlob(name, blob) {
 }
 function showResults(out, errs) {
   const box = $("results"); box.textContent = ""; box.hidden = false;
+  (window._ru || []).forEach(u => URL.revokeObjectURL(u)); window._ru = [];
   const hd = el("div", "hd"); hd.append(el("h2", "", out.length ? out.length + " file" + (out.length > 1 ? "s" : "") + " ready" : "Nothing was created"));
   box.append(hd);
   const btns = [], done = b => b.replaceWith(el("span", "done", "✓ Downloaded"));
@@ -388,17 +480,19 @@ function showResults(out, errs) {
     };
     box.append(all);
   }
+  const rl = el("div", "vw view-" + view); rl.append(thead()); box.append(rl);
   out.forEach(o => {
     const r = el("div", "row");
-    if (o.blob.type.startsWith("image/")) { const t = el("img", "thumb"); t.src = URL.createObjectURL(o.blob); t.alt = ""; r.append(t); }
+    if (o.blob.type.startsWith("image/")) { const t = el("img", "thumb"); t.src = URL.createObjectURL(o.blob); window._ru.push(t.src); t.alt = ""; r.append(t); }
+    else r.append(el("div", "thumb ph", ext(o.name)));
     const s = el("div", "stack"); s.append(el("div", "name", o.name), el("div", "meta", size(o.blob.size) + (o.note ? " · " + o.note : "")));
     const b = el("button", "btn", "Download");
     b.onclick = () => { saveBlob(o.name, o.blob); done(b); };
-    btns.push(b); r.append(s, b); box.append(r);
+    btns.push(b); r.append(s, el("div", "type", ext(o.name)), el("div", "sz", size(o.blob.size)), b); rl.append(r);
   });
   errs.forEach(t => box.append(el("div", "err", t)));
 }
-sync();
+buildViews(); sync();
 </script>
 </body>
 </html>
